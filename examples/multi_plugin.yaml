@@ -1,0 +1,52 @@
+# Example: Multiple plugins job with staggered scheduling
+# This example shows how to run multiple plugins with offset schedules
+# so they don't all run at the same time.
+#
+# Schedule offsets:
+#   - object-counter: 0, 5, 10, 15...
+#   - cloud-cover: 1, 6, 11, 16...
+#   - image-sampler: 2, 7, 12, 17...
+#   - audio-sampler: 3, 8, 13, 18...
+#
+# Usage:
+#   jobctl submit multi_plugin.yaml
+#   jobctl submit multi_plugin.yaml --duration 1h
+
+name: multi-plugin-demo
+nodes:
+  W030: true
+plugins:
+  - name: object-counter
+    pluginSpec:
+      image: registry.sagecontinuum.org/yonghokim/object-counter:0.5.1
+      args:
+        - -stream
+        - bottom_camera
+        - -all-objects
+      selector:
+        resource.gpu: "true"
+  - name: cloud-cover
+    pluginSpec:
+      image: registry.sagecontinuum.org/seonghapark/cloud-cover:0.1.3
+      args:
+        - -stream
+        - bottom_camera
+      selector:
+        resource.gpu: "true"
+  - name: image-sampler
+    pluginSpec:
+      image: registry.sagecontinuum.org/theone/imagesampler:0.3.1
+      args:
+        - -stream
+        - bottom_camera
+  - name: audio-sampler
+    pluginSpec:
+      image: registry.sagecontinuum.org/seanshahkarami/audio-sampler:0.4.1
+nodeTags: []
+scienceRules:
+  - 'schedule(object-counter): cronjob("object-counter", "*/5 * * * *")'
+  - 'schedule(cloud-cover): cronjob("cloud-cover", "1-59/5 * * * *")'
+  - 'schedule(image-sampler): cronjob("image-sampler", "2-59/5 * * * *")'
+  - 'schedule(audio-sampler): cronjob("audio-sampler", "3-59/5 * * * *")'
+successCriteria:
+  - WallClock('1day')
